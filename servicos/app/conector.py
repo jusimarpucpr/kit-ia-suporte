@@ -168,6 +168,9 @@ async def atender(ev: dict, conversa: dict, texto: str):
                 resposta = dados.get("answer", "")
                 transferir = MARCADOR in resposta
                 resposta = resposta.replace(MARCADOR, "").strip()
+                # Fluxos publicados antes da troca de nome ainda usam a saudação antiga.
+                resposta = re.sub(r"^Olá! Sou a Lia(?=, assistente virtual)",
+                                  "Olá! Sou JusimarBot", resposta)
             except (httpx.HTTPError, ValueError) as e:
                 log.warning("Dify falhou: %s", e)
                 resposta, transferir = FALHA, True
