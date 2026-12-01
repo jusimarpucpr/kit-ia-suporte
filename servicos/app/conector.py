@@ -6,18 +6,15 @@ passa para um atendente humano. O conector não conhece o modelo de IA: trocar d
 Gemini para ChatGPT, Claude ou Ollama é feito só no Dify.
 """
 import asyncio
-import hmac
 import json
 import logging
 import os
 import re
-import signal
 import time
 from pathlib import Path
-from uuid import uuid4
 
 import httpx
-from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
+from fastapi import BackgroundTasks, FastAPI, Request
 
 CONFIG = Path(os.environ.get("KIT_CONFIG", "/config"))
 CHATWOOT_URL = os.environ.get("CHATWOOT_URL", "http://chatwoot:3000")
@@ -33,8 +30,6 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s conector %(message)s
 log = logging.getLogger()
 app = FastAPI(title="Conector do kit")
 conversas: dict[int, str] = {}  # conversa no Chatwoot -> conversation_id no Dify
-instancia = uuid4().hex
-reinicio_solicitado = False
 
 
 def ler(nome: str) -> dict:
@@ -115,22 +110,7 @@ async def consultar(http: httpx.AsyncClient, chave: str, conversa_dify: str, tex
 
 @app.get("/saude")
 def saude():
-    return {"ok": True, "chatwoot": bool(ler("chatwoot.json")),
-            "dify": bool(ler("dify.json").get("dify_key")), "instancia": instancia}
-
-
-@app.post("/reiniciar", status_code=202)
-async def reiniciar(request: Request, tarefas: BackgroundTasks):
-    global reinicio_solicitado
-    token = ler("chatwoot.json").get("bot_token")
-    recebido = request.headers.get("X-Kit-Bot-Token", "")
-    if not token or not hmac.compare_digest(token.encode(), recebido.encode()):
-        raise HTTPException(status_code=403)
-    if not reinicio_solicitado:
-        reinicio_solicitado = True
-        # Após a resposta, o Uvicorn encerra normalmente e o Compose sobe o conector.
-        tarefas.add_task(os.kill, os.getpid(), signal.SIGTERM)
-    return {"instancia": instancia}
+    return {"ok": True, "chatwoot": bool(ler("chatwoot.json")), "dify": bool(ler("dify.json").get("dify_key"))}
 
 
 @app.post("/testar")

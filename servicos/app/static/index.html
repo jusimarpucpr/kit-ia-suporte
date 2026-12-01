@@ -57,10 +57,10 @@
   <div class="status" id="robo-itens"></div>
   <div class="acoes">
     <button type="button" class="sec" id="robo-testar">Testar agora</button>
-    <button type="button" class="sec" id="robo-reiniciar">Reiniciar bot</button>
+    <button type="button" class="sec" id="robo-nova-conversa" disabled>Nova conversa</button>
     <p class="ajuda">O painel não sabe quanto resta da cota: ele avisa quando uma conversa recebe o erro de limite. O teste faz uma pergunta real e gasta cota. Limites da conta: <a href="https://console.groq.com/settings/limits" target="_blank" rel="noopener">Groq</a>.</p>
   </div>
-  <p class="ajuda" id="robo-reinicio-msg" role="status" hidden></p>
+  <p class="ajuda" id="robo-conversa-msg" role="status"></p>
 </section>
 
 <section>
@@ -176,26 +176,6 @@ document.getElementById("robo-testar").addEventListener("click", async e => {
   b.disabled = false; b.textContent = "Testar agora";
 });
 
-document.getElementById("robo-reiniciar").addEventListener("click", async e => {
-  const botao = e.currentTarget;
-  const mensagem = document.getElementById("robo-reinicio-msg");
-  botao.disabled = true;
-  mensagem.hidden = false;
-  mensagem.textContent = "Reiniciando o bot...";
-  try {
-    const r = await fetch("/api/robo/reiniciar", {
-      method: "POST",
-      headers: {"X-Kit-Acao": "reiniciar"}
-    });
-    mensagem.textContent = (await r.json()).msg;
-  } catch {
-    mensagem.textContent = "Não consegui confirmar o reinício. Confira o status do conector.";
-  } finally {
-    botao.disabled = false;
-    await Promise.all([atualizar(), atualizarRobo()]);
-  }
-});
-
 async function enviar(form, url) {
   const r = await fetch(url, {method:"POST", body:new FormData(form)});
   return [r.status, await r.json()];
@@ -224,6 +204,17 @@ document.getElementById("rajada").addEventListener("click", () => consultar(12))
 (function (d, t) {
   var TOKEN = "{{WEBSITE_TOKEN}}"; if (!TOKEN) return;
   var BASE_URL = "{{PUB_CHATWOOT}}";
+  const botao = d.getElementById("robo-nova-conversa");
+  const mensagem = d.getElementById("robo-conversa-msg");
+  window.addEventListener("chatwoot:ready", () => { botao.disabled = false; }, {once: true});
+  botao.addEventListener("click", () => {
+    try {
+      window.$chatwoot.reset();
+      mensagem.textContent = "Sessão anterior encerrada neste navegador. Abra o chat e envie uma mensagem para iniciar outra conversa.";
+    } catch {
+      mensagem.textContent = "Não consegui iniciar outra sessão. Recarregue o painel e tente novamente.";
+    }
+  });
   var g = d.createElement(t), s = d.getElementsByTagName(t)[0];
   g.src = BASE_URL + "/packs/js/sdk.js"; g.defer = true; g.async = true;
   s.parentNode.insertBefore(g, s);
