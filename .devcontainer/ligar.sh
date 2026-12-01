@@ -52,6 +52,13 @@ if [ ! -f ../config/.chatwoot_pronto ]; then
   touch ../config/.chatwoot_v2
 fi
 docker compose up -d || { echo "ERRO ao ligar o Chatwoot."; exit 1; }
+if [ ! -f ../config/.chatwoot_jusimarbot ]; then
+  if docker compose exec -T rails bundle exec rails runner - < renomear_bot.rb; then
+    touch ../config/.chatwoot_jusimarbot
+  else
+    echo "      Aviso: não consegui atualizar o nome do bot. A atualização será tentada na próxima inicialização."
+  fi
+fi
 # Ambientes criados antes: o bot responde primeiro, sem o pedido de e-mail
 if [ ! -f ../config/.chatwoot_v2 ]; then
   docker compose exec -T rails bundle exec rails runner 'Inbox.where(name: "Chat on-line").update_all(enable_email_collect: false)' >/dev/null 2>&1 \
