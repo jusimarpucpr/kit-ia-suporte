@@ -4,6 +4,7 @@ Mostra se tudo está ligado e se o robô está respondendo, guarda a chave do Di
 abre o chat on-line de teste e tem botões para testar a ouvidoria e a API do
 tribunal, sem comandos.
 """
+import asyncio
 import base64
 import json
 import os
@@ -12,7 +13,7 @@ import time
 from pathlib import Path
 
 import httpx
-from fastapi import FastAPI, Form
+from fastapi import FastAPI, Form, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 
 CONFIG = Path(os.environ.get("KIT_CONFIG", "/config"))
@@ -28,6 +29,7 @@ STATIC = Path(__file__).parent / "static"
 SOBRECARGA_VALE = 600  # depois de 10 minutos, um erro de sobrecarga já não diz nada
 PROVEDORES = {"groq": "Groq", "gemini": "Gemini"}  # sempre aparecem no painel, mesmo fora de uso
 contas = {"em": 0.0, "provedores": {}, "bloqueio": {"verificado": False, "em": None}, "token": ""}  # última verificação de Dify e Chatwoot
+reinicio = asyncio.Lock()
 
 
 def ler(nome: str) -> dict:
@@ -252,6 +254,40 @@ async def testar_robo():
         return r.json()
     except (ValueError, httpx.HTTPError):
         return {"ok": False}
+
+
+@app.post("/api/robo/reiniciar")
+async def reiniciar_robo(request: Request):
+    if request.headers.get("X-Kit-Acao") != "reiniciar":
+        return JSONResponse({"msg": "Solicitação de reinício inválida."}, 403)
+    if reinicio.locked():
+        return JSONResponse({"msg": "Já há um reinício em andamento."}, 409)
+    token = ler("chatwoot.json").get("bot_token")
+    if not token:
+        return JSONResponse({"msg": "Configure o bot no Chatwoot para habilitar o reinício."}, 503)
+
+    async with reinicio, httpx.AsyncClient(timeout=3) as h:
+        url = URL["conector"]
+        try:
+            r = await h.post(url + "/reiniciar", headers={"X-Kit-Bot-Token": token})
+            r.raise_for_status()
+            anterior = r.json()["instancia"]
+        except (httpx.HTTPError, ValueError, KeyError):
+            return JSONResponse({"msg": "Não consegui solicitar o reinício ao conector."}, 502)
+
+        prazo = time.monotonic() + 45
+        while time.monotonic() < prazo:
+            await asyncio.sleep(1)
+            try:
+                r = await h.get(url + "/saude")
+                r.raise_for_status()
+                dados = r.json()
+            except (httpx.HTTPError, ValueError):
+                continue
+            if dados.get("ok") and dados.get("instancia") not in (None, anterior):
+                contas["em"] = 0
+                return {"msg": "Bot reiniciado. Use Testar agora para verificar se ele responde."}
+        return JSONResponse({"msg": "O reinício foi solicitado, mas o conector ainda não voltou."}, 504)
 
 
 @app.post("/api/chave")

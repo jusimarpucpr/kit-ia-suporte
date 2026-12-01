@@ -57,8 +57,10 @@
   <div class="status" id="robo-itens"></div>
   <div class="acoes">
     <button type="button" class="sec" id="robo-testar">Testar agora</button>
+    <button type="button" class="sec" id="robo-reiniciar">Reiniciar bot</button>
     <p class="ajuda">O painel não sabe quanto resta da cota: ele avisa quando uma conversa recebe o erro de limite. O teste faz uma pergunta real e gasta cota. Limites da conta: <a href="https://console.groq.com/settings/limits" target="_blank" rel="noopener">Groq</a>.</p>
   </div>
+  <p class="ajuda" id="robo-reinicio-msg" role="status" hidden></p>
 </section>
 
 <section>
@@ -172,6 +174,26 @@ document.getElementById("robo-testar").addEventListener("click", async e => {
   try { await fetch("/api/robo/testar", {method:"POST"}); } catch (err) {}
   await atualizarRobo();
   b.disabled = false; b.textContent = "Testar agora";
+});
+
+document.getElementById("robo-reiniciar").addEventListener("click", async e => {
+  const botao = e.currentTarget;
+  const mensagem = document.getElementById("robo-reinicio-msg");
+  botao.disabled = true;
+  mensagem.hidden = false;
+  mensagem.textContent = "Reiniciando o bot...";
+  try {
+    const r = await fetch("/api/robo/reiniciar", {
+      method: "POST",
+      headers: {"X-Kit-Acao": "reiniciar"}
+    });
+    mensagem.textContent = (await r.json()).msg;
+  } catch {
+    mensagem.textContent = "Não consegui confirmar o reinício. Confira o status do conector.";
+  } finally {
+    botao.disabled = false;
+    await Promise.all([atualizar(), atualizarRobo()]);
+  }
 });
 
 async function enviar(form, url) {
