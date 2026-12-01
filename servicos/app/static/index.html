@@ -4,6 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kit IA para Centros de Suporte</title>
+<script>
+try {
+  if (localStorage.getItem("kit-tema") === "moderno") {
+    document.documentElement.dataset.tema = "moderno";
+  }
+} catch {
+  // O seletor continua funcionando quando o navegador bloqueia o armazenamento.
+}
+</script>
 <style>
   :root { --bg:#faf8f4; --card:#ffffff; --fg:#26282c; --muted:#6b6f76; --gold:#9e8954; --line:#e3ddd0; --ok:#1e7b46; --bad:#b3261e; --warn:#a15c00; }
   * { box-sizing: border-box; }
@@ -38,12 +47,66 @@
   .aviso.ok { border-left-color:var(--ok); } .aviso.bad { border-left-color:var(--bad); } .aviso.warn { border-left-color:var(--warn); }
   .acoes { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:10px; }
   .acoes p { margin:0; flex:1 1 260px; }
+  .cabecalho { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; }
+  .tema { color:#fff; background:transparent; border:1px solid #b7b9bf; white-space:nowrap; }
+  .tema:hover { background:#ffffff1c; }
+
+  [data-tema="moderno"] {
+    --bg:#f1f4fb;
+    --card:#fff;
+    --fg:#18223a;
+    --muted:#4f5d77;
+    --gold:#5140c9;
+    --line:#dbe2f1;
+    --ok:#146741;
+    --bad:#9f2132;
+    --warn:#855000;
+  }
+  [data-tema="moderno"] body { font-family: system-ui, sans-serif; }
+  [data-tema="moderno"] header { padding:clamp(24px,5vw,56px) 16px; background:linear-gradient(115deg,#141d38,#302364); }
+  [data-tema="moderno"] .cabecalho { max-width:1120px; margin:auto; }
+  [data-tema="moderno"] header h1 { font-size:clamp(24px,4vw,40px); letter-spacing:-.035em; line-height:1.15; }
+  [data-tema="moderno"] header p { color:#e2e4f5; margin-top:8px; }
+  [data-tema="moderno"] .tema { background:#e8e3ff; border-color:#e8e3ff; color:#302364; }
+  [data-tema="moderno"] .tema:hover { background:#f4f1ff; }
+  [data-tema="moderno"] main { max-width:1152px; padding-top:24px; gap:16px; }
+  [data-tema="moderno"] section { min-width:0; border-radius:16px; padding:clamp(16px,3vw,26px); box-shadow:0 8px 24px #172b4d0a; }
+  [data-tema="moderno"] h2 { font-size:21px; letter-spacing:-.02em; }
+  [data-tema="moderno"] h2 small { display:none; }
+  [data-tema="moderno"] .status { grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr)); }
+  [data-tema="moderno"] .item { background:#f6f8fd; border-radius:10px; padding:10px 12px; align-items:flex-start; overflow-wrap:anywhere; }
+  [data-tema="moderno"] .pill:is(.ok,.warn,.bad) { padding:2px 7px; border-radius:6px; }
+  [data-tema="moderno"] .pill.ok { background:#e2f5eb; }
+  [data-tema="moderno"] .pill.warn { background:#fff0d6; }
+  [data-tema="moderno"] .pill.bad { background:#fde8ec; }
+  [data-tema="moderno"] .aviso.ok { background:#f0faf5; }
+  [data-tema="moderno"] .aviso.warn { background:#fff9ec; }
+  [data-tema="moderno"] .aviso.bad { background:#fff4f5; }
+  [data-tema="moderno"] .links { grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr)); }
+  [data-tema="moderno"] .links > div { background:#f6f8fd; border:1px solid var(--line); border-radius:12px; padding:14px; overflow-wrap:anywhere; }
+  [data-tema="moderno"] .links p:first-child { margin-top:0; }
+  [data-tema="moderno"] .links .ajuda { margin:10px 0 0; }
+  [data-tema="moderno"] button.sec { color:#362791; background:#eeebff; }
+  [data-tema="moderno"] button.sec:hover:not(:disabled) { background:#e0daff; }
+  [data-tema="moderno"] button:disabled { opacity:.6; cursor:default; }
+  [data-tema="moderno"] a:not(.botao) { color:#4231b1; }
+  [data-tema="moderno"] input, [data-tema="moderno"] select, [data-tema="moderno"] textarea { max-width:100%; min-width:0; border-color:#a7b3cc; border-radius:8px; }
+  [data-tema="moderno"] code, [data-tema="moderno"] .cred { background:#e8edf8; }
+  @media (min-width:900px) {
+    [data-tema="moderno"] main { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    [data-tema="moderno"] section:nth-child(-n+2) { grid-column:1 / -1; }
+  }
 </style>
 </head>
 <body>
 <header>
-  <h1>Kit IA para Centros de Suporte</h1>
-  <p>Laboratório do Chatbot STJ · cada aluno tem o seu ambiente · dados fictícios</p>
+  <div class="cabecalho">
+    <div>
+      <h1>Kit IA para Centros de Suporte</h1>
+      <p>Laboratório do Chatbot STJ · cada aluno tem o seu ambiente · dados fictícios</p>
+    </div>
+    <button type="button" class="tema" id="tema" aria-pressed="false">Tema moderno</button>
+  </div>
 </header>
 <main>
 
@@ -138,6 +201,22 @@
 </main>
 
 <script>
+const botaoTema = document.getElementById("tema");
+const raiz = document.documentElement;
+botaoTema.setAttribute("aria-pressed", String(raiz.dataset.tema === "moderno"));
+botaoTema.addEventListener("click", () => {
+  const moderno = raiz.dataset.tema !== "moderno";
+  if (moderno) raiz.dataset.tema = "moderno";
+  else delete raiz.dataset.tema;
+  botaoTema.setAttribute("aria-pressed", String(moderno));
+  try {
+    if (moderno) localStorage.setItem("kit-tema", "moderno");
+    else localStorage.removeItem("kit-tema");
+  } catch {
+    // A troca vale para a página atual mesmo sem armazenamento disponível.
+  }
+});
+
 const nomes = {chatwoot:"Chatwoot", dify:"Dify", conector:"Conector", ouvidoria:"Ouvidoria simulada", tribunal:"API do tribunal", chatwoot_configurado:"Chat on-line criado", dify_configurado:"Chave do Dify salva", kit_atualizado:"Kit atualizado"};
 async function atualizar() {
   try {
