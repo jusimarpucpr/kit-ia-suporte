@@ -16,8 +16,9 @@ try {
 <style>
   :root { --bg:#faf8f4; --card:#ffffff; --fg:#26282c; --muted:#6b6f76; --gold:#9e8954; --line:#e3ddd0; --ok:#1e7b46; --bad:#b3261e; --warn:#a15c00; }
   * { box-sizing: border-box; }
+  html { scrollbar-gutter:stable; }
   body { margin:0; font-family: "Segoe UI", Ubuntu, Arial, sans-serif; background:var(--bg); color:var(--fg); font-size:15px; line-height:1.5; }
-  header { background:#404348; color:#fff; padding:18px 24px; }
+  header { background:#404348; color:#fff; padding:18px 16px; }
   header h1 { margin:0; font-size:22px; }
   header p { margin:4px 0 0; color:#d9d4c7; font-size:14px; }
   main { max-width:1000px; margin:0 auto; padding:20px 16px 80px; display:grid; gap:18px; }
@@ -47,9 +48,13 @@ try {
   .aviso.ok { border-left-color:var(--ok); } .aviso.bad { border-left-color:var(--bad); } .aviso.warn { border-left-color:var(--warn); }
   .acoes { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:10px; }
   .acoes p { margin:0; flex:1 1 260px; }
-  .cabecalho { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; }
-  .tema { color:#fff; background:transparent; border:1px solid #b7b9bf; white-space:nowrap; }
+  .cabecalho { max-width:1120px; margin:auto; display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:start; gap:16px; }
+  .tema { justify-self:end; font-family:system-ui,sans-serif; line-height:1.25; color:#fff; background:transparent; border:1px solid #b7b9bf; white-space:nowrap; }
   .tema:hover { background:#ffffff1c; }
+  @media (max-width:540px) {
+    .cabecalho { grid-template-columns:minmax(0,1fr); }
+    .tema { grid-row:1; }
+  }
 
   [data-tema="moderno"] {
     --bg:#f1f4fb;
@@ -63,8 +68,7 @@ try {
     --warn:#855000;
   }
   [data-tema="moderno"] body { font-family: system-ui, sans-serif; }
-  [data-tema="moderno"] header { padding:clamp(24px,5vw,56px) 16px; background:linear-gradient(115deg,#141d38,#302364); }
-  [data-tema="moderno"] .cabecalho { max-width:1120px; margin:auto; }
+  [data-tema="moderno"] header { padding-bottom:clamp(24px,5vw,56px); background:linear-gradient(115deg,#141d38,#302364); }
   [data-tema="moderno"] header h1 { font-size:clamp(24px,4vw,40px); letter-spacing:-.035em; line-height:1.15; }
   [data-tema="moderno"] header p { color:#e2e4f5; margin-top:8px; }
   [data-tema="moderno"] .tema { background:#e8e3ff; border-color:#e8e3ff; color:#302364; }
