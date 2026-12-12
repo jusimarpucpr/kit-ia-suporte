@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { makeWASocket, useMultiFileAuthState, defaultReconnectPolicy } from '@whiskeysockets/baileys'
 import pino from 'pino'
-import QRCode from 'qrcode'
+import { criarVisor } from './qr.js'
 import { criarBot } from './bot.js'
 
 async function iniciar() {
@@ -12,6 +12,8 @@ async function iniciar() {
     redirect: 'error', signal: AbortSignal.timeout(10000)
   })
   if (!info.ok) throw new Error()
+  const visor = criarVisor('/qr')
+  process.on('exit', visor.apagar)
   const receber = criarBot(dify_key)
   const { state, saveCreds } = await useMultiFileAuthState('/tmp/sessao')
   const socket = makeWASocket({
@@ -32,6 +34,7 @@ async function iniciar() {
   async function parar() {
     if (encerrando) return
     encerrando = true
+    visor.apagar()
     console.log('Encerrando o teste. Confira se o aparelho foi desconectado no WhatsApp.')
     setTimeout(() => process.exit(1), 5000).unref()
     try { await socket.logout() } finally { process.exit(0) }
@@ -43,15 +46,17 @@ async function iniciar() {
     if (!encerrando) receber(evento, socket.user, (jid, texto) => socket.sendMessage(jid, texto))
   })
   socket.ev.on('connection.update', async ({ qr, connection }) => {
-    if (qr) {
-      const codigo = await QRCode.toString(qr, { type: 'terminal', small: true })
-      console.clear()
-      console.log('WhatsApp → Aparelhos conectados → Conectar um aparelho. Não compartilhe o QR.')
-      console.log(codigo)
-    }
+    if (encerrando) return
+    if (connection === 'close' || connection === 'open') visor.apagar()
     if (connection === 'open') {
-      console.clear()
       console.log('WhatsApp conectado. Envie !jusimar oi na conversa com você mesmo. Ctrl+C encerra.')
+    } else if (qr) {
+      try {
+        await visor.mostrar(qr)
+      } catch {
+        console.error('Falha ao criar a imagem do QR. Verifique a permissão da pasta de teste.')
+        await parar()
+      }
     }
   })
   console.log('Dify disponível. Conectando ao WhatsApp…')
