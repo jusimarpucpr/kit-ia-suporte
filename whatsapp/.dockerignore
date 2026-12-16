@@ -1,0 +1,5 @@
+*
+!package*.json
+!bot.js
+!iniciar.js
+!qr.js
